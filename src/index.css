@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    /* Warm Editorial Paper & Carbon Ink — zero purple/blue AI tint */
+    --background: 40 23% 95%;
+    --foreground: 40 7% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 40 7% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 40 7% 9%;
+    --primary: 161 94% 24%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 16% 91%;
+    --secondary-foreground: 40 7% 14%;
+    --muted: 40 18% 92%;
+    --muted-foreground: 28 6% 32%;
+    --accent: 40 16% 89%;
+    --accent-foreground: 40 7% 9%;
+    --destructive: 0 74% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 38 15% 86%;
+    --input: 38 14% 82%;
+    --ring: 161 94% 24%;
+    --radius: 0.45rem;
+  }
+
+  .dark {
+    --background: 40 5% 6.5%;
+    --foreground: 40 18% 95%;
+    --card: 40 5% 9.5%;
+    --card-foreground: 40 18% 95%;
+    --popover: 40 5% 11%;
+    --popover-foreground: 40 18% 95%;
+    --primary: 158 64% 52%;
+    --primary-foreground: 40 5% 6.5%;
+    --secondary: 40 5% 14%;
+    --secondary-foreground: 40 18% 92%;
+    --muted: 40 5% 14%;
+    --muted-foreground: 30 6% 64%;
+    --accent: 40 5% 17%;
+    --accent-foreground: 40 18% 95%;
+    --destructive: 0 74% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 5% 18%;
+    --input: 40 5% 21%;
+    --ring: 158 64% 52%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,317 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Employee {
+  id                  String   @id @default(cuid())
+  name                String
+  email               String   @unique
+  role                String // SALES | DELIVERY | FINANCE
+  title               String
+  weeklyCapacityHours Int      @default(40)
+  allocatedHours      Int      @default(20)
+  avatarInitials      String
+  createdAt           DateTime @default(now())
+
+  ownedLeads        Lead[]
+  ownedDeals        Deal[]
+  ownedClients      Client[]
+  milestones        DeliveryMilestone[]
+  tasks             Task[]
+  outgoingHandoffs  OwnershipHandoff[]  @relation("HandoffFrom")
+  incomingHandoffs  OwnershipHandoff[]  @relation("HandoffTo")
+  recordedPayments  Payment[]
+  assignedTickets   SupportTicket[]
+  commitments       Commitment[]
+  renewalReminders  RenewalReminder[]
+}
+
+model Lead {
+  id             String   @id @default(cuid())
+  companyName    String
+  contactName    String
+  contactEmail   String
+  industry       String   @default("Retail & Commerce")
+  source         String   @default("Inbound")
+  status         String   @default("NEW") // NEW | CONTACTED | QUALIFIED | DISQUALIFIED | CONVERTED
+  estimatedValue Int
+  notes          String?
+  ownerId        String
+  owner          Employee @relation(fields: [ownerId], references: [id])
+  deal           Deal?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Deal {
+  id                     String   @id @default(cuid())
+  title                  String
+  companyName            String
+  contactName            String
+  contactEmail           String
+  stage                  String   @default("DISCOVERY") // DISCOVERY | PROPOSAL | NEGOTIATION | WON | LOST
+  contractValue          Int
+  estimatedDeliveryCost  Int
+  requiredHours          Int      @default(160)
+  availableCapacityHours Int      @default(180)
+  deliveryCapacityStatus String   @default("NOT_CHECKED") // NOT_CHECKED | SUFFICIENT | INSUFFICIENT
+  expectedMarginPct      Float    @default(0)
+  feasibilityStatus      String   @default("PENDING") // PENDING | REJECTED | APPROVED
+  feasibilityNotes       String?
+  rejectionReason        String?
+  lostReason             String?
+  leadId                 String?  @unique
+  lead                   Lead?    @relation(fields: [leadId], references: [id])
+  ownerId                String
+  owner                  Employee @relation(fields: [ownerId], references: [id])
+  clientId               String?
+  client                 Client?  @relation(fields: [clientId], references: [id])
+  agreement              Agreement?
+  feasibilityChecks      FeasibilityCheck[]
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model FeasibilityCheck {
+  id                     String   @id @default(cuid())
+  dealId                 String
+  deal                   Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  contractValue          Int
+  estimatedDeliveryCost  Int
+  requiredHours          Int
+  availableCapacityHours Int
+  expectedMarginPct      Float
+  passed                 Boolean
+  notes                  String?
+  checkedBy              String
+  createdAt              DateTime @default(now())
+}
+
+model Client {
+  id                  String   @id @default(cuid())
+  name                String
+  industry            String
+  primaryContactName  String
+  primaryContactEmail String
+  status              String   @default("ACTIVE") // ONBOARDING | ACTIVE | AT_RISK | COMPLETED
+  accountOwnerId      String
+  accountOwner        Employee @relation(fields: [accountOwnerId], references: [id])
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  deals            Deal[]
+  agreements       Agreement[]
+  milestones       DeliveryMilestone[]
+  tasks            Task[]
+  invoices         Invoice[]
+  tickets          SupportTicket[]
+  commitments      Commitment[]
+  renewalReminders RenewalReminder[]
+  activities       ActivityLog[]
+}
+
+model Agreement {
+  id                    String    @id @default(cuid())
+  code                  String    @unique
+  title                 String
+  clientId              String
+  client                Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  dealId                String?   @unique
+  deal                  Deal?     @relation(fields: [dealId], references: [id])
+  contractValue         Int
+  estimatedDeliveryCost Int
+  expectedMarginPct     Float
+  status                String    @default("DRAFT") // DRAFT | ACTIVE | COMPLETED
+  activatedAt           DateTime?
+  startDate             DateTime
+  endDate               DateTime
+  termsSummary          String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  milestones        DeliveryMilestone[]
+  billingConditions BillingCondition[]
+  invoices          Invoice[]
+  renewalReminders  RenewalReminder[]
+}
+
+model DeliveryMilestone {
+  id                    String    @id @default(cuid())
+  title                 String
+  description           String
+  agreementId           String
+  agreement             Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  clientId              String
+  client                Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  responsibleEmployeeId String
+  responsibleEmployee   Employee  @relation(fields: [responsibleEmployeeId], references: [id])
+  dueDate               DateTime
+  acceptanceCriteria    String
+  status                String    @default("PENDING") // PENDING | IN_PROGRESS | SUBMITTED | ACCEPTED | REJECTED
+  submissionNotes       String?
+  submittedAt           DateTime?
+  submissionCount       Int       @default(0)
+  rejectionReason       String?
+  rejectedAt            DateTime?
+  acceptedAt            DateTime?
+  orderIndex            Int       @default(0)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  tasks             Task[]
+  billingConditions BillingCondition[]
+  handoffs          OwnershipHandoff[]
+}
+
+model Task {
+  id           String             @id @default(cuid())
+  title        String
+  description  String?
+  clientId     String
+  client       Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  milestoneId  String?
+  milestone    DeliveryMilestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  assigneeId   String
+  assignee     Employee           @relation(fields: [assigneeId], references: [id])
+  status       String             @default("TODO") // TODO | IN_PROGRESS | DONE
+  priority     String             @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
+  dueDate      DateTime?
+  isCorrective Boolean            @default(false)
+  isFollowUp   Boolean            @default(false)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  handoffs OwnershipHandoff[]
+}
+
+model OwnershipHandoff {
+  id             String             @id @default(cuid())
+  entityType     String // MILESTONE | TASK
+  milestoneId    String?
+  milestone      DeliveryMilestone? @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  taskId         String?
+  task           Task?              @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  fromEmployeeId String
+  fromEmployee   Employee           @relation("HandoffFrom", fields: [fromEmployeeId], references: [id])
+  toEmployeeId   String
+  toEmployee     Employee           @relation("HandoffTo", fields: [toEmployeeId], references: [id])
+  reason         String
+  status         String             @default("PENDING") // PENDING | ACCEPTED | DECLINED
+  respondedAt    DateTime?
+  createdAt      DateTime           @default(now())
+}
+
+model BillingCondition {
+  id          String             @id @default(cuid())
+  agreementId String
+  agreement   Agreement          @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  title       String
+  amount      Int
+  triggerType String // ON_ACTIVATION | ON_MILESTONE_ACCEPTANCE
+  milestoneId String?
+  milestone   DeliveryMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  orderIndex  Int                @default(0)
+  invoice     Invoice?
+  createdAt   DateTime           @default(now())
+}
+
+model Invoice {
+  id                 String            @id @default(cuid())
+  invoiceNumber      String            @unique
+  clientId           String
+  client             Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  agreementId        String
+  agreement          Agreement         @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  billingConditionId String?           @unique
+  billingCondition   BillingCondition? @relation(fields: [billingConditionId], references: [id])
+  amount             Int
+  paidAmount         Int               @default(0)
+  status             String            @default("UNPAID") // UNPAID | PARTIALLY_PAID | PAID
+  issuedAt           DateTime          @default(now())
+  dueDate            DateTime
+  notes              String?
+  payments           Payment[]
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+}
+
+model Payment {
+  id           String   @id @default(cuid())
+  invoiceId    String
+  invoice      Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount       Int
+  method       String   @default("Bank Transfer (NEFT/RTGS)")
+  reference    String?
+  paidAt       DateTime @default(now())
+  recordedById String
+  recordedBy   Employee @relation(fields: [recordedById], references: [id])
+  notes        String?
+  createdAt    DateTime @default(now())
+}
+
+model SupportTicket {
+  id           String    @id @default(cuid())
+  ticketNumber String    @unique
+  clientId     String
+  client       Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  title        String
+  description  String
+  priority     String    @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
+  status       String    @default("OPEN") // OPEN | IN_PROGRESS | WAITING_ON_CUSTOMER | RESOLVED | CLOSED
+  assigneeId   String
+  assignee     Employee  @relation(fields: [assigneeId], references: [id])
+  dueDate      DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Commitment {
+  id          String   @id @default(cuid())
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  committedBy String
+  ownerId     String
+  owner       Employee @relation(fields: [ownerId], references: [id])
+  dueDate     DateTime
+  status      String   @default("OPEN") // OPEN | FULFILLED | AT_RISK
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model RenewalReminder {
+  id             String     @id @default(cuid())
+  clientId       String
+  client         Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  agreementId    String?
+  agreement      Agreement? @relation(fields: [agreementId], references: [id], onDelete: SetNull)
+  renewalDate    DateTime
+  estimatedValue Int
+  ownerId        String
+  owner          Employee   @relation(fields: [ownerId], references: [id])
+  status         String     @default("UPCOMING") // UPCOMING | IN_DISCUSSION | RENEWED | AT_RISK
+  notes          String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  clientId   String?
+  client     Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  dealId     String?
+  leadId     String?
+  actorRole  String
+  actorName  String
+  actionType String
+  title      String
+  detail     String?
+  createdAt  DateTime @default(now())
+}
